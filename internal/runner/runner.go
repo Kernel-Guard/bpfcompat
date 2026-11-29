@@ -487,6 +487,7 @@ func executeTargets(
 				validatorBinPath,
 				attachMode,
 			)
+			target, infraErr, requiredFail = applyKernelCrashEvidence(target, infraErr, requiredFail)
 			results <- targetExecutionResult{
 				index:                   i,
 				target:                  target,
