@@ -38,6 +38,36 @@ type Result struct {
 var libbpfMapCreateFailureRe = regexp.MustCompile(`(?mi)^\s*libbpf:\s+map\s+'([^']+)':\s+failed to create:\s+(.+?)\s*$`)
 var kernelVersionPrefixRe = regexp.MustCompile(`^\s*([0-9]+)\.([0-9]+)`)
 
+// returnRangeRe matches the verifier's program-exit return-value contract
+// rejection (LSM, struct_ops, cgroup and other hooks with a bounded return).
+var returnRangeRe = regexp.MustCompile(`(?m)At program exit the register R0 has (.*?)should have been in (\[[^\]]*\])`)
+
+// missingAttachTargetRe matches libbpf failing to find an fentry/fexit/
+// fmod_ret/lsm target function in vmlinux or loaded-module BTF (ESRCH).
+var missingAttachTargetRe = regexp.MustCompile(`(?m)failed to find kernel BTF type ID of '([^']+)': -3\b`)
+
+// progLoadLogBlockRe captures a verifier log libbpf printed for a failed load.
+var progLoadLogBlockRe = regexp.MustCompile(`(?s)-- BEGIN PROG LOAD LOG --(.*?)-- END PROG LOAD LOG --`)
+
+// verifierRejectionMarkers are explicit verifier error lines. They are only
+// trusted inside a PROG LOAD LOG block, where they are the verifier's verdict
+// rather than a word that happens to appear in a section or source line.
+var verifierRejectionMarkers = []string{
+	"invalid mem access",
+	"unbounded loop",
+	"back-edge",
+	"invalid stack",
+	"invalid indirect read",
+	"invalid access to",
+	"unreachable insn",
+	"should have been in",
+	"r0 !read_ok",
+	"min value is negative",
+	"value is outside of the allowed memory range",
+	"bpf program is too large",
+	"the sequence of",
+}
+
 func Classify(in Input) Result {
 	lowerBlob := strings.ToLower(in.LibbpfLog + "\n" + in.LoadError)
 
@@ -104,6 +134,41 @@ func Classify(in Input) Result {
 		}
 	}
 
+	if match := missingAttachTargetRe.FindStringSubmatch(in.LibbpfLog); match != nil {
+		return Result{
+			Code:       "UNSUPPORTED_ATTACH_TYPE",
+			Confidence: "high",
+			Reason: fmt.Sprintf(
+				"Attach target %q is not in this kernel's BTF (vmlinux or any loaded module); the hook does not exist here, or lives in a module that is not loaded.",
+				match[1],
+			),
+			Remediation: "Confirm the target function exists in this kernel build. If it lives in a module, load the module first (manifest preload_modules) or attach to a vmlinux function instead.",
+		}
+	}
+
+	if match := returnRangeRe.FindStringSubmatch(in.LibbpfLog); match != nil {
+		return Result{
+			Code:       "VERIFIER_REJECTION",
+			Confidence: "high",
+			Reason: fmt.Sprintf(
+				"Verifier rejected the program's return value: R0 has %sbut the hook requires %s.",
+				match[1],
+				match[2],
+			),
+			Remediation: "The verifier on this kernel cannot prove the return value is in range. Make each return path an explicit constant (for example branch to `return -EPERM;` / `return 0;`) so the compiler does not emit a branch-free mask, then re-test.",
+		}
+	}
+
+	if block := progLoadLogBlockRe.FindStringSubmatch(in.LibbpfLog); block != nil &&
+		containsAny(strings.ToLower(block[1]), verifierRejectionMarkers...) {
+		return Result{
+			Code:        "VERIFIER_REJECTION",
+			Confidence:  "high",
+			Reason:      "Verifier rejected program for safety/typing/complexity reasons (explicit verifier error in the load log).",
+			Remediation: "Inspect verifier log and simplify/fix program logic for this profile.",
+		}
+	}
+
 	if fentrySection, hasFentryFamily := findFentryFamilySection(in.ProgramSections, lowerBlob); hasFentryFamily {
 		major, minor, ok := parseKernelMajorMinor(in.KernelRelease)
 		if ok && (major < 5 || (major == 5 && minor < 5)) {
@@ -151,8 +216,7 @@ func Classify(in Input) Result {
 		"denied by policy",
 		"security policy",
 		"apparmor",
-		"selinux",
-		"lsm") {
+		"selinux") {
 		confidence := "medium"
 		if containsAny(lowerBlob, "lockdown", "unprivileged_bpf_disabled", "bpf is restricted") {
 			confidence = "high"
