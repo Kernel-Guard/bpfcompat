@@ -8,6 +8,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) once a
 ## [Unreleased]
 
 ### Security
+- **Go toolchain 1.26.9 -> 1.26.11, klauspost/compress v1.19.1 -> v1.20.2.**
+  `govulncheck` reported GO-2026-6859 (`net/http`, fixed in go1.26.11),
+  GO-2026-6809 (`crypto/x509`, fixed in go1.26.10) and GO-2026-6865
+  (`klauspost/compress`, fixed in v1.20.2). `go.mod`, `release.yaml`
+  `minimum_go`, the product workflows, the Hetzner bootstrap default and the
+  Dockerfile builder (tag and digest together:
+  `golang:1.26.11-bookworm@sha256:ea47ee45…`) move to 1.26.11; the module is
+  re-vendored. `govulncheck` reports no findings. The research-v1 workflows
+  stay on their frozen toolchain.
 - The GitHub Action no longer pastes inputs into its `run:` scripts. Every
   input reaches the scripts through `env:` and is read as quoted data, so a
   value containing quotes, `$(...)`, backticks or newlines can no longer run as
