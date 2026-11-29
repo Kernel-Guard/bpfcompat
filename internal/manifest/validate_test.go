@@ -145,3 +145,36 @@ func TestValidateProgramTypes(t *testing.T) {
 		}
 	}
 }
+
+func TestValidatePreloadModules(t *testing.T) {
+	cases := []struct {
+		name    string
+		modules []string
+		wantErr bool
+	}{
+		{"kernel module names", []string{"e1000", "sch_netem", "algif_aead", "nf-conntrack"}, false},
+		{"empty", []string{""}, true},
+		{"shell metacharacters", []string{"e1000;reboot"}, true},
+		{"path", []string{"../evil"}, true},
+		{"option injection", []string{"-r"}, true},
+		{"duplicate", []string{"e1000", "e1000"}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			err := Validate(Manifest{PreloadModules: tc.modules})
+			if (err != nil) != tc.wantErr {
+				t.Fatalf("modules %q: err=%v wantErr=%v", tc.modules, err, tc.wantErr)
+			}
+		})
+	}
+}
+
+func TestLoadBytesParsesLSMAttachAndPreload(t *testing.T) {
+	m, err := LoadBytes([]byte("name: shield\nattach_lsm: true\npreload_modules: [algif_aead]\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !m.AttachLSM || len(m.PreloadModules) != 1 || m.PreloadModules[0] != "algif_aead" {
+		t.Fatalf("unexpected manifest: %+v", m)
+	}
+}

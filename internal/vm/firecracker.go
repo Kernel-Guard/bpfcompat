@@ -77,6 +77,7 @@ func ExecuteFirecrackerProfile(ctx context.Context, req ExecutionRequest) (resul
 	defer func() {
 		result.FinishedAt = time.Now().UTC()
 	}()
+	result.Notes = append(result.Notes, unsupportedPreloadNotes(req, "firecracker")...)
 
 	if !strings.EqualFold(strings.TrimSpace(req.Profile.Runner), firecrackerRunner) {
 		result.InfraError = fmt.Sprintf("profile %q is not a firecracker profile", req.Profile.ID)

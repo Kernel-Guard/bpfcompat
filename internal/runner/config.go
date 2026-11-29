@@ -55,7 +55,13 @@ type Config struct {
 	// boot (cloud-init growpart expands the partition). Needed for command-mode
 	// lanes that build/install inside near-full stock cloud images.
 	DiskResizeGB int
-	MatrixPath   string
+	// AttachLSM opts in to attaching lsm/ programs (also settable in the
+	// manifest as attach_lsm). Off by default.
+	AttachLSM bool
+	// PreloadModules are modprobe'd in each guest before validation (also
+	// settable in the manifest as preload_modules).
+	PreloadModules []string
+	MatrixPath     string
 	// Quick selects the built-in quick-check kernel set (matrix.Quick) when no
 	// MatrixPath is given — a fast local "does it load?" check.
 	Quick                 bool

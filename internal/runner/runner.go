@@ -224,6 +224,10 @@ func ExecuteBootstrap(ctx context.Context, cfg Config) (RunResult, error) {
 	if validationMode == ValidationModeLoadOnly {
 		attachMode = "disabled"
 	}
+	tuning, err = mergeGuestHooks(tuning, cfg)
+	if err != nil {
+		return RunResult{}, err
+	}
 
 	stagedArtifact := ""
 	if hasArtifact {
@@ -624,6 +628,8 @@ func executeTarget(
 		ProgTypes:          tuning.progTypes,
 		ProgVariants:       tuning.progVariants,
 		ProbeCompanions:    tuning.probeCompanions,
+		AttachLSM:          tuning.attachLSM,
+		PreloadModules:     tuning.preloadModules,
 		ValidatorBinary:    validatorBinPath,
 		AttachMode:         attachMode,
 		Timeout:            cfg.Timeout,
@@ -677,6 +683,7 @@ func executeTarget(
 	target.Notes = append(target.Notes, progTypeOverrideNotes(vr)...)
 	target.Notes = append(target.Notes, progVariantNotes(vr)...)
 	target.Notes = append(target.Notes, perProgramLoadNotes(vr)...)
+	target.Notes = append(target.Notes, guestHookNotes(execResult, discoveredProgramSections(vr))...)
 	target.BTF = &schema.TargetBTF{
 		KernelBTFAvailable: vr.BTF.KernelBTFAvailable,
 		ArtifactHasBTF:     vr.BTF.ArtifactHasBTF,
@@ -1132,6 +1139,8 @@ type validatorTuning struct {
 	progTypes       []vm.ProgTypeOverride
 	progVariants    []vm.ProgVariantGroup
 	probeCompanions []string
+	attachLSM       bool
+	preloadModules  []string
 }
 
 func validatorTuningFromManifest(mf manifest.Manifest) validatorTuning {
@@ -1173,6 +1182,8 @@ func validatorTuningFromManifest(mf manifest.Manifest) validatorTuning {
 		tuning.progVariants = append(tuning.progVariants, vmGroup)
 	}
 	tuning.probeCompanions = append(tuning.probeCompanions, mf.ProbeCompanions...)
+	tuning.attachLSM = mf.AttachLSM
+	tuning.preloadModules = append(tuning.preloadModules, mf.PreloadModules...)
 	return tuning
 }
 
@@ -1306,6 +1317,7 @@ func evaluateCommandTarget(
 	}
 	target.ValidatorExit = execResult.CommandExitCode
 	target.Validation = &schema.Validation{LoadStatus: "skipped"}
+	target.Notes = append(target.Notes, guestHookNotes(execResult, nil)...)
 
 	expected := cfg.CommandExpectExit
 	pass := execResult.CommandExitCode == expected

@@ -171,6 +171,7 @@ func runTest(args []string) int {
 	fs.StringVar(&cfg.Command, "command", "", "Command-mode validation: shell command run inside each kernel VM (verdict = exit code). Exposes $BPFCOMPAT_BIN/$BPFCOMPAT_ARTIFACT. Use instead of --artifact to validate via a real loader binary/command.")
 	fs.StringVar(&cfg.CommandBinary, "command-binary", "", "Command mode: local executable shipped into each guest and exposed to --command as $BPFCOMPAT_BIN")
 	fs.IntVar(&cfg.CommandExpectExit, "command-expect-exit", 0, "Command mode: exit code that counts as a pass (default 0)")
+	preloadModules := addGuestHookFlags(fs, &cfg)
 	fs.IntVar(&cfg.DiskResizeGB, "disk-resize", 0, "Grow each guest overlay disk by N GiB before boot (cloud-init growpart expands it). Use for command-mode lanes that install a toolchain or build inside near-full cloud images.")
 	fs.StringVar(&cfg.ArtifactURI, "artifact-uri", "", "Optional remote URI for artifact retrieval metadata (http|https|file)")
 	fs.StringVar(&cfg.ArtifactName, "artifact-name", "", "Logical artifact family name for version history (optional)")
@@ -214,6 +215,7 @@ func runTest(args []string) int {
 	cfg.Timeout = timeout
 	cfg.KeepVMOnFailure = *keepVMOnFailure
 	cfg.UnsafeAllowHostRunner = unsafeAllowHostRunner
+	cfg.PreloadModules = splitModuleList(*preloadModules)
 
 	return executeTestConfig(cfg)
 }
@@ -243,6 +245,7 @@ func runTestCommand(args []string) int {
 	fs.IntVar(&cfg.Concurrency, "concurrency", 2, "Maximum concurrent VM jobs")
 	timeoutText := fs.String("timeout", "180s", "Per-target timeout duration")
 	keepVMOnFailure := fs.Bool("keep-vm-on-failure", false, "Keep VM overlays/logs on failure")
+	preloadModules := addGuestHookFlags(fs, &cfg)
 
 	fs.Usage = func() {
 		fmt.Fprintf(fs.Output(), "Usage:\n  bpfcompat test-command --cmd <loader cmd> --matrix <file> --out <file> [--bin <file>] [--artifact <file>] [flags]\n\n")
@@ -272,6 +275,7 @@ func runTestCommand(args []string) int {
 	cfg.Timeout = timeout
 	cfg.KeepVMOnFailure = *keepVMOnFailure
 	cfg.Runner = runner.RunnerVM
+	cfg.PreloadModules = splitModuleList(*preloadModules)
 
 	return executeTestConfig(cfg)
 }
@@ -1481,4 +1485,22 @@ func printRuntimeUsage() {
 	fmt.Println("  bpfcompat runtime select --artifact-name <name> [flags]")
 	fmt.Println("  bpfcompat runtime fetch --artifact-name <name> [flags]")
 	fmt.Println("  bpfcompat runtime execute --artifact-name <name> --allow-host-load [flags]")
+}
+
+// addGuestHookFlags registers the opt-in guest hooks shared by `test` and
+// `test-command`. The returned string holds --preload-modules for
+// splitModuleList after parsing; names are validated by the runner.
+func addGuestHookFlags(fs *flag.FlagSet, cfg *runner.Config) *string {
+	fs.BoolVar(&cfg.AttachLSM, "attach-lsm", false, "Also attach lsm/ programs during attach validation (opt-in: an attached LSM program enforces policy in the guest). Same as manifest attach_lsm: true")
+	return fs.String("preload-modules", "", "Comma-separated kernel modules to modprobe in each guest before validation, for hooks that live in a module (qemu executor). Same as manifest preload_modules")
+}
+
+func splitModuleList(value string) []string {
+	var out []string
+	for _, part := range strings.Split(value, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }

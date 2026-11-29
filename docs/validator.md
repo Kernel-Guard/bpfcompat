@@ -16,6 +16,7 @@
 - `--set-map-max-entries <map>=<n|cpus>` (repeatable, generated from manifest `maps`)
 - `--set-map-inner-ringbuf <map>=<bytes>` (repeatable, generated from manifest `maps`)
 - `--prog-variants <group>=<prog>:<helper_id>,...` (repeatable, generated from manifest `program_variants`)
+- `--attach-lsm` (optional, off by default, generated from manifest `attach_lsm: true` or `bpfcompat test --attach-lsm`)
 
 ## Map fixups for runtime-sized maps
 
@@ -140,6 +141,35 @@ alive, and requires the expected marker to appear in `trace_pipe`.
 - `disabled`: no attach attempts.
 - `best-effort`: attach failures do not fail overall status if load passed.
 - `required`: attach failures fail overall validator status.
+
+Auto-attach covers tracepoint, raw tracepoint, kprobe/kretprobe, ksyscall,
+fentry/fexit/fmod_ret, tp_btf and uprobe/usdt sections. `lsm/` and `lsm.s/`
+sections are attached only with `--attach-lsm`: an attached LSM program
+enforces its policy inside the guest, so the artifact owner opts in.
+
+## Guest preparation (qemu executor)
+
+Before the validator or a command-mode loader runs, the runner:
+
+- records `/sys/kernel/security/lsm` as a target note (`active LSMs: ...`). When
+  the artifact has `lsm/` programs and `bpf` is not in that list, it adds a
+  warning: those programs load (and can attach) but never run on that kernel.
+- loads each module in manifest `preload_modules:` / `--preload-modules a,b`
+  with `modprobe`, and records `preload module <m>: loaded` or
+  `not loaded (<modprobe error>)`. Use it for kprobe/fentry targets that live
+  in a module (for example `e1000`, `sch_netem`, `algif_aead`). Without it, an
+  attach to a module function fails with ENOENT/ESRCH when the module is not
+  loaded, which does not mean the kernel lacks the hook. A module that is not
+  installed (distro packaging split) is recorded, not hidden.
+
+The firecracker and virtme-ng executors have no guest shell for this; they note
+that requested modules were not loaded.
+
+```yaml
+# manifest excerpt
+attach_lsm: true
+preload_modules: [algif_aead]
+```
 
 ## Failure evidence used upstream
 
