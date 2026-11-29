@@ -72,7 +72,7 @@ func parseActiveLSMs(out string) []string {
 // the guest's active LSM list (whether BPF LSM programs can take effect) and
 // loads requested modules. Both are evidence, so failures become notes rather
 // than infra errors; only a missing transport would surface later anyway.
-func prepareGuestHooks(ctx context.Context, req ExecutionRequest, target sshTarget, vmRunDir, remoteRoot string, result *ExecutionResult) {
+func prepareGuestHooks(ctx context.Context, req ExecutionRequest, target sshTarget, remoteRoot string, result *ExecutionResult) {
 	if out, err := sshOutput(ctx, target, "cat /sys/kernel/security/lsm 2>/dev/null || true"); err == nil {
 		result.ActiveLSMs = parseActiveLSMs(out)
 	}

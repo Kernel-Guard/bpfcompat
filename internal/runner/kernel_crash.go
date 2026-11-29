@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -67,7 +68,8 @@ func detectBPFKernelCrash(serialLogPath string) (kernelCrash, bool) {
 		if crashEndRe.MatchString(line) {
 			break
 		}
-		if remaining--; remaining <= 0 {
+		remaining--
+		if remaining <= 0 {
 			break
 		}
 		if crash.Function == "" {
@@ -127,7 +129,7 @@ func framesContain(frames []string, needles ...string) bool {
 func applyKernelCrashEvidence(target schema.Target, infraErr, requiredFail bool) (schema.Target, bool, bool) {
 	serial := target.SerialLog
 	if strings.TrimSpace(serial) == "" && strings.TrimSpace(target.VMRunDir) != "" {
-		serial = target.VMRunDir + string(os.PathSeparator) + "serial.log"
+		serial = filepath.Join(target.VMRunDir, "serial.log")
 	}
 	crash, ok := detectBPFKernelCrash(serial)
 	if !ok {

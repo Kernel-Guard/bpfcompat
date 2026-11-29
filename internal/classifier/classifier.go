@@ -159,7 +159,7 @@ func Classify(in Input) Result {
 		}
 	}
 
-	if block := progLoadLogBlockRe.FindStringSubmatch(in.LibbpfLog); block != nil &&
+	if block := progLoadLogBlockRe.FindStringSubmatch(in.LibbpfLog); len(block) == 2 &&
 		containsAny(strings.ToLower(block[1]), verifierRejectionMarkers...) {
 		return Result{
 			Code:        "VERIFIER_REJECTION",

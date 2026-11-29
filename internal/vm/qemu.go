@@ -409,7 +409,7 @@ func ExecuteProfile(ctx context.Context, req ExecutionRequest) (result Execution
 		}
 	}
 
-	prepareGuestHooks(ctx, req, target, vmRunDir, remoteRoot, &result)
+	prepareGuestHooks(ctx, req, target, remoteRoot, &result)
 
 	if strings.TrimSpace(req.Command) != "" {
 		runGuestCommand(ctx, req, target, vmRunDir, remoteRoot, artifactRemotePath, &result)
