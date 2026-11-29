@@ -13,7 +13,7 @@ func crashFixture(name string) string {
 }
 
 func TestDetectBPFKernelCrashFromVerifierOops(t *testing.T) {
-	for _, name := range []string{"debian-12-6.1-sk-storage-oops.log", "opensuse-leap-15.6-6.4-sk-storage-oops.log"} {
+	for _, name := range []string{"debian-12-6.1-sk-storage-oops.txt", "opensuse-leap-15.6-6.4-sk-storage-oops.txt"} {
 		crash, ok := detectBPFKernelCrash(crashFixture(name))
 		if !ok {
 			t.Fatalf("%s: expected a BPF-attributed kernel crash", name)
@@ -31,16 +31,16 @@ func TestDetectBPFKernelCrashFromVerifierOops(t *testing.T) {
 }
 
 func TestDetectBPFKernelCrashIgnoresUnrelatedOops(t *testing.T) {
-	if crash, ok := detectBPFKernelCrash(crashFixture("unrelated-driver-oops.log")); ok {
+	if crash, ok := detectBPFKernelCrash(crashFixture("unrelated-driver-oops.txt")); ok {
 		t.Fatalf("a driver oops with no BPF frames must not be attributed to the artifact: %+v", crash)
 	}
 }
 
 func TestDetectBPFKernelCrashCleanAndMissingLogs(t *testing.T) {
-	if _, ok := detectBPFKernelCrash(crashFixture("clean-boot.log")); ok {
+	if _, ok := detectBPFKernelCrash(crashFixture("clean-boot.txt")); ok {
 		t.Fatal("clean boot log must not report a crash")
 	}
-	if _, ok := detectBPFKernelCrash(crashFixture("does-not-exist.log")); ok {
+	if _, ok := detectBPFKernelCrash(crashFixture("does-not-exist.txt")); ok {
 		t.Fatal("missing log must not report a crash")
 	}
 	if _, ok := detectBPFKernelCrash(""); ok {
@@ -57,7 +57,7 @@ func TestApplyKernelCrashEvidenceOverridesInfraError(t *testing.T) {
 		Status:      "infra_error",
 		FailedStage: "infra",
 		InfraError:  "run command: ssh run failed: Connection to 127.0.0.1 closed by remote host.",
-		SerialLog:   crashFixture("debian-12-6.1-sk-storage-oops.log"),
+		SerialLog:   crashFixture("debian-12-6.1-sk-storage-oops.txt"),
 	}
 	got, infra, requiredFail := applyKernelCrashEvidence(target, true, false)
 	if infra {
@@ -82,12 +82,12 @@ func TestApplyKernelCrashEvidenceOverridesInfraError(t *testing.T) {
 }
 
 func TestApplyKernelCrashEvidenceLeavesCleanTargetsAlone(t *testing.T) {
-	target := schema.Target{ProfileID: "debian-12-6.1", Required: true, Status: "pass", SerialLog: crashFixture("clean-boot.log")}
+	target := schema.Target{ProfileID: "debian-12-6.1", Required: true, Status: "pass", SerialLog: crashFixture("clean-boot.txt")}
 	got, infra, requiredFail := applyKernelCrashEvidence(target, false, false)
 	if got.Status != "pass" || infra || requiredFail || got.ClassificationCode != "" {
 		t.Fatalf("clean target must be unchanged: %+v infra=%v requiredFail=%v", got, infra, requiredFail)
 	}
-	optional := schema.Target{ProfileID: "x", Required: false, Status: "infra_error", SerialLog: crashFixture("opensuse-leap-15.6-6.4-sk-storage-oops.log")}
+	optional := schema.Target{ProfileID: "x", Required: false, Status: "infra_error", SerialLog: crashFixture("opensuse-leap-15.6-6.4-sk-storage-oops.txt")}
 	got, _, requiredFail = applyKernelCrashEvidence(optional, true, false)
 	if got.ClassificationCode != "KERNEL_CRASH" || requiredFail {
 		t.Fatalf("optional crash: expected KERNEL_CRASH without gating, got code=%s requiredFail=%v", got.ClassificationCode, requiredFail)

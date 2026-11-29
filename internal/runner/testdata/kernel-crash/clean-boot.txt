@@ -1,0 +1,2 @@
+[    0.000000] Linux version 6.1.0
+[   10.000000] cloud-init[1]: finished

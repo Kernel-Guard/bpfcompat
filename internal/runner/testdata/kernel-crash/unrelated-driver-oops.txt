@@ -1,0 +1,9 @@
+[    1.234567] BUG: kernel NULL pointer dereference, address: 0000000000000008
+[    1.234600] Oops: 0000 [#1] SMP NOPTI
+[    1.234700] RIP: 0010:virtnet_probe+0x1a/0x400 [virtio_net]
+[    1.234800] Call Trace:
+[    1.234900]  <TASK>
+[    1.235000]  virtio_dev_probe+0x1b0/0x2a0
+[    1.235100]  really_probe+0xde/0x380
+[    1.235200]  </TASK>
+[    1.235300] ---[ end trace 0000000000000000 ]---
