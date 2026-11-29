@@ -235,6 +235,7 @@ func remediationHints(failures []*schema.Target) []string {
 		"POLICY_DENIED":            "`POLICY_DENIED`: check kernel lockdown, unprivileged BPF, capabilities, and runner security policy.",
 		"CAPABILITY_FAILURE":       "`CAPABILITY_FAILURE`: compare the failed helper/map/program capability against the target profile and select a compatible variant.",
 		"VERIFIER_REJECTION":       "`VERIFIER_REJECTION`: inspect the validator/libbpf logs from the uploaded report artifact.",
+		"KERNEL_CRASH":             "`KERNEL_CRASH`: the guest kernel crashed with BPF on the faulting path; check the kernel for the upstream fix of the faulting function before shipping this program to it.",
 		"FUNCTIONAL_TEST_FAILURE":  "`FUNCTIONAL_TEST_FAILURE`: inspect the functional command output and project-specific test assets; the artifact loaded but did not satisfy the integration test.",
 	}
 

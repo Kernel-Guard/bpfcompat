@@ -2,6 +2,7 @@ package manifest
 
 import (
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -128,6 +129,10 @@ func Validate(m Manifest) error {
 		seenCompanions[companion] = struct{}{}
 	}
 
+	if err := ValidatePreloadModules(m.PreloadModules); err != nil {
+		return err
+	}
+
 	seenProfiles := make(map[string]struct{}, len(m.RequiredProfiles))
 	for _, profile := range m.RequiredProfiles {
 		if profile == "" {
@@ -217,4 +222,23 @@ func validProgramSelector(sel string) bool {
 		}
 	}
 	return true
+}
+
+var kernelModuleNameRe = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$`)
+
+// ValidatePreloadModules checks module names for preload_modules (manifest or
+// CLI). Names are passed to modprobe in the guest, so only plain module
+// identifiers are accepted: no paths, options or shell metacharacters.
+func ValidatePreloadModules(modules []string) error {
+	seen := make(map[string]struct{}, len(modules))
+	for i, module := range modules {
+		if !kernelModuleNameRe.MatchString(module) {
+			return fmt.Errorf("preload_modules[%d] %q must be a kernel module name", i, module)
+		}
+		if _, exists := seen[module]; exists {
+			return fmt.Errorf("duplicate preload module %q", module)
+		}
+		seen[module] = struct{}{}
+	}
+	return nil
 }

@@ -113,6 +113,9 @@ struct options {
     const char *out;
     const char *log_dir;
     const char *attach_mode;
+    /* Opt-in: also attach lsm/ and lsm.s/ programs. Off by default because
+     * an attached LSM program enforces policy inside the guest. */
+    bool attach_lsm;
     bool probe_features;
     struct map_fixup map_fixups[MAX_MAP_FIXUPS];
     int map_fixup_count;
@@ -211,7 +214,7 @@ static void usage(const char *prog) {
             "[--set-map-inner-map <map>=<type>:<key>:<value>:<entries>]... "
             "[--set-prog-type <program|section>=<type>]... "
             "[--prog-variants <group>=<prog>:<helper_id|trial>,...]... "
-            "[--probe-companions <prog>,<prog>,...]\n",
+            "[--probe-companions <prog>,<prog>,...] [--attach-lsm]\n",
             prog);
 }
 
@@ -266,7 +269,10 @@ static bool starts_with(const char *s, const char *prefix) {
     return strncmp(s, prefix, n) == 0;
 }
 
-static bool is_auto_attach_candidate(const char *section) {
+static bool is_auto_attach_candidate(const char *section, bool attach_lsm) {
+    if (attach_lsm && (starts_with(section, "lsm/") || starts_with(section, "lsm.s/"))) {
+        return true;
+    }
     return starts_with(section, "tracepoint/") ||
            starts_with(section, "raw_tracepoint/") ||
            starts_with(section, "raw_tp/") ||
@@ -532,6 +538,10 @@ static int parse_args(int argc, char **argv, struct options *opts) {
         }
         if (strcmp(argv[i], "--attach-mode") == 0 && i + 1 < argc) {
             opts->attach_mode = argv[++i];
+            continue;
+        }
+        if (strcmp(argv[i], "--attach-lsm") == 0) {
+            opts->attach_lsm = true;
             continue;
         }
         if (strcmp(argv[i], "--probe-features") == 0 && i + 1 < argc) {
@@ -1502,7 +1512,7 @@ static void run_attach_attempts(struct validator_result *res, struct bpf_object 
         bool track = program_index < MAX_ITEMS;
         const char *section = bpf_program__section_name(prog);
 
-        if (!is_auto_attach_candidate(section)) {
+        if (!is_auto_attach_candidate(section, res->opts.attach_lsm)) {
             if (track) {
                 snprintf(res->programs[program_index].attach_status,
                          sizeof(res->programs[program_index].attach_status),
@@ -2072,6 +2082,7 @@ static int write_result_json(const struct validator_result *res) {
     fprintf(f, "    \"attach_mode\": \"");
     escape_json_string(f, res->opts.attach_mode ? res->opts.attach_mode : "");
     fprintf(f, "\",\n");
+    fprintf(f, "    \"attach_lsm\": %s,\n", res->opts.attach_lsm ? "true" : "false");
     fprintf(f, "    \"probe_features\": %s\n", res->opts.probe_features ? "true" : "false");
     fprintf(f, "  },\n");
     fprintf(f, "  \"map_fixups\": [");

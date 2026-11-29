@@ -1,0 +1,42 @@
+[   18.400000] cloud-init[600]: Cloud-init finished
+bpfcompat-opensuse-leap-15 login: [   25.643263][ T1686] BUG: kernel NULL pointer dereference, address: 0000000000000000
+[   25.643752][ T1686] #PF: supervisor read access in kernel mode
+[   25.644081][ T1686] #PF: error_code(0x0000) - not-present page
+[   25.644415][ T1686] PGD 2f17067 P4D 2f17067 PUD 29a3b067 PMD 0 
+[   25.644759][ T1686] Oops: 0000 [#1] PREEMPT SMP NOPTI
+[   25.645046][ T1686] CPU: 0 PID: 1686 Comm: bpfcompat-valid Not tainted 6.4.0-150600.23.100-default #1 SLE15-SP6 e58dd6853e20129120504b558e66da1e8459c1fb
+[   25.645799][ T1686] Hardware name: QEMU Ubuntu 24.04 PC v2 (i440FX + PIIX, arch_caps fix, 1996), BIOS 1.16.3-debian-1.16.3-2 04/01/2014
+[   25.646461][ T1686] RIP: 0010:bpf_sk_storage_tracing_allowed+0x5c/0xa0
+[   25.646825][ T1686] Code: 00 55 53 48 89 fb e8 23 68 81 ff 48 85 c0 48 89 c5 74 43 48 3d 00 f0 ff ff 77 3b 48 8b 43 38 48 89 ef 8b 70 2c e8 d4 40 83 ff <8b> 30 48 89 ef e8 1a bb 83 ff b9 0e 00 00 0
+[   25.647824][ T1686] RSP: 0018:ffffd5030109b8d0 EFLAGS: 00010246
+[   25.648141][ T1686] RAX: 0000000000000000 RBX: ffffd503006a9000 RCX: 0000000000000085
+[   25.648549][ T1686] RDX: 0000000000000013 RSI: 000000000001c9cf RDI: ffff8e89f68f1900
+[   25.648950][ T1686] RBP: ffff8e89f68f1900 R08: 000000001ec8e4b2 R09: 0000000000ffffff
+[   25.649355][ T1686] R10: 000000000000000b R11: ffffffffbaf1ded0 R12: ffff8e89c2d46a90
+[   25.649756][ T1686] R13: 0000000000000013 R14: ffff8e89c5244000 R15: 000000000000006b
+[   25.650152][ T1686] FS:  000000001e229380(0000) GS:ffff8e89fec00000(0000) knlGS:0000000000000000
+[   25.650604][ T1686] CS:  0010 DS: 0000 ES: 0000 CR0: 0000000080050033
+[   25.650940][ T1686] CR2: 0000000000000000 CR3: 0000000002bee000 CR4: 0000000000750ef0
+[   25.651333][ T1686] PKRU: 55555554
+[   25.651510][ T1686] Call Trace:
+[   25.651691][ T1686]  <TASK>
+[   25.651847][ T1686]  check_helper_call.isra.169+0xae/0x2d70
+[   25.652129][ T1686]  ? verbose+0x81/0x90
+[   25.652339][ T1686]  ? print_bpf_insn+0x692/0x800
+[   25.652574][ T1686]  do_check_common+0x1be7/0x2f50
+[   25.652812][ T1686]  ? __kmem_cache_alloc_node+0x191/0x2d0
+[   25.653083][ T1686]  ? bpf_trampoline_lookup+0x91/0x180
+[   25.653346][ T1686]  ? kmalloc_trace+0x75/0x90
+[   25.653569][ T1686]  ? __pfx_verbose+0x10/0x10
+[   25.653791][ T1686]  ? __pfx_disasm_kfunc_name+0x10/0x10
+[   25.654053][ T1686]  bpf_check+0x28b8/0x2cc0
+[   25.654286][ T1686]  ? pcpu_chunk_relocate+0x48/0x50
+[   25.654541][ T1686]  ? pcpu_alloc_area+0x19f/0x290
+[   25.654779][ T1686]  ? pcpu_alloc+0x44b/0x820
+[   25.655005][ T1686]  ? __pfx_aead_recvmsg+0x10/0x10 [algif_aead e4782cd6186db9b373e348484ad54ef7816def63]
+[   25.655479][ T1686]  bpf_prog_load+0x87c/0xaf0
+[   25.655703][ T1686]  ? __alloc_pages+0x18b/0x350
+[   25.655935][ T1686]  __sys_bpf+0x12c5/0x2480
+[   25.656150][ T1686]  ? __mod_lruvec_state+0x20/0x40
+[   25.656396][ T1686]  ? __mod_lruvec_page_state+0x74/0xb0
+[   25.656658][ T1686]  __x64_sys_bpf+0x1e/0x30

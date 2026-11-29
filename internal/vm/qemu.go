@@ -26,8 +26,13 @@ type ExecutionRequest struct {
 	ProbeCompanions    []string
 	ValidatorBinary    string
 	AttachMode         string
-	Timeout            time.Duration
-	KeepVMOnFailure    bool
+	// AttachLSM opts in to attaching lsm/ programs (validator --attach-lsm).
+	AttachLSM bool
+	// PreloadModules are modprobe'd in the guest before validation (qemu
+	// executor; other executors record that they were not loaded).
+	PreloadModules  []string
+	Timeout         time.Duration
+	KeepVMOnFailure bool
 
 	// Command-mode validation. When Command is non-empty the validator is not
 	// run; instead Command is executed inside the guest (as root) and the
@@ -134,6 +139,9 @@ func validatorTuningArgs(req ExecutionRequest) string {
 	if len(req.ProbeCompanions) > 0 {
 		args += " --probe-companions " + shellQuote(strings.Join(req.ProbeCompanions, ","))
 	}
+	if req.AttachLSM {
+		args += " --attach-lsm"
+	}
 	return args
 }
 
@@ -161,6 +169,12 @@ type ExecutionResult struct {
 	// VERSION_ID (best-effort; empty when unreadable or malformed).
 	GuestOSID        string
 	GuestOSVersionID string
+
+	// ActiveLSMs is the guest's /sys/kernel/security/lsm list (best-effort,
+	// qemu executor). BPF LSM programs only take effect when "bpf" is in it.
+	ActiveLSMs []string
+	// PreloadModules records each requested modprobe and its outcome.
+	PreloadModules []PreloadModuleResult
 }
 
 const (
@@ -394,6 +408,8 @@ func ExecuteProfile(ctx context.Context, req ExecutionRequest) (result Execution
 			return
 		}
 	}
+
+	prepareGuestHooks(ctx, req, target, remoteRoot, &result)
 
 	if strings.TrimSpace(req.Command) != "" {
 		runGuestCommand(ctx, req, target, vmRunDir, remoteRoot, artifactRemotePath, &result)

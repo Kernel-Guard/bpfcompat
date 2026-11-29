@@ -24,6 +24,7 @@ func ExecuteVirtmeNGProfile(ctx context.Context, req ExecutionRequest) (result E
 	defer func() {
 		result.FinishedAt = time.Now().UTC()
 	}()
+	result.Notes = append(result.Notes, unsupportedPreloadNotes(req, "virtme-ng")...)
 
 	if !strings.EqualFold(strings.TrimSpace(req.Profile.Runner), virtmeNGRunner) {
 		result.InfraError = fmt.Sprintf("profile %q is not a virtme-ng profile", req.Profile.ID)

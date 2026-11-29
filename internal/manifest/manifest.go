@@ -20,7 +20,15 @@ type Manifest struct {
 	// ProbeCompanions lists programs statically referenced from prog-array
 	// map slots; they must stay autoloaded during trial_load probes or
 	// slot initialization fails before the probed program is exercised.
-	ProbeCompanions  []string         `yaml:"probe_companions,omitempty"`
+	ProbeCompanions []string `yaml:"probe_companions,omitempty"`
+	// AttachLSM opts in to attaching lsm/ and lsm.s/ programs during attach
+	// validation. Off by default: an attached LSM program enforces policy
+	// inside the guest, so it only runs when the artifact owner asks for it.
+	AttachLSM bool `yaml:"attach_lsm,omitempty"`
+	// PreloadModules are kernel modules loaded (modprobe) in the guest before
+	// validation, for hooks that live in a module (kprobe/fentry targets such
+	// as e1000 or sch_netem functions). Each result is recorded per target.
+	PreloadModules   []string         `yaml:"preload_modules,omitempty"`
 	RequiredProfiles []string         `yaml:"required_profiles,omitempty"`
 	FunctionalTests  []FunctionalTest `yaml:"functional_tests,omitempty"`
 	Metadata         map[string]any   `yaml:"metadata,omitempty"`

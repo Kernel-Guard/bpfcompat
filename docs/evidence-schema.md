@@ -40,7 +40,7 @@ dashboards, and audits.
 | `validation` | object | `{ load_status, load_error_code, load_error, attach_mode, attach_status, attach_attempted, attach_passed, attach_failed }` |
 | `functional` | object | optional behavior tests: `{ status, tests[] }` |
 | `btf` | object | `{ kernel_btf_available, artifact_has_btf, artifact_has_btf_ext }` |
-| `failed_stage` | string | `load` \| `attach` \| `functional` \| `command` \| `transport` \| `infra` |
+| `failed_stage` | string | `load` \| `attach` \| `functional` \| `command` \| `transport` \| `infra` \| `kernel` |
 | `classification_code` | enum | **why it failed** — see taxonomy below |
 | `classification_confidence` | string | `high` \| `medium` \| `low` |
 | `classification_reason` | string | human-readable explanation |
@@ -69,7 +69,8 @@ cause — and the part that compounds in value as more real-world failures are c
 | `UNSUPPORTED_ATTACH_TYPE` | Attach/hook not available | Change the hook strategy, or make attach optional in the manifest |
 | `POLICY_DENIED` | Host policy blocked load/attach | Check kernel lockdown, unprivileged-BPF sysctl, capabilities, runner policy |
 | `CAPABILITY_FAILURE` | A probed helper/map/prog capability failed | Compare against the target profile; select a compatible variant |
-| `VERIFIER_REJECTION` | The verifier rejected the program | Inspect the validator/libbpf log in the report |
+| `VERIFIER_REJECTION` | The verifier rejected the program (including a hook return-value range it cannot prove) | Inspect the validator/libbpf log in the report |
+| `KERNEL_CRASH` | The guest kernel oopsed or panicked with BPF on the faulting path (load, attach or execution). `failed_stage` is `load`, `attach` or `kernel`. Overrides an infra or command result, since the crash is what caused it | Check the kernel for the upstream fix of the faulting function; avoid the triggering program on this kernel |
 | `FUNCTIONAL_TEST_FAILURE` | Loaded, but a behavior test failed | Inspect the functional command output / project test assets |
 | `COMMAND_VALIDATION_FAILURE` | Command mode: the project's own loader exited with an unexpected code | Inspect `functional.tests[].stderr_tail`; the shipped loader failed on this kernel |
 | `UNSUPPORTED_TRANSPORT` | bpfcompat has no execution transport for this profile — **not** a statement about the artifact (`verdict: UNSUPPORTED`) | Route the profile to a supported executor, or mark it optional |

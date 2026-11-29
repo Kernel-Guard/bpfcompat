@@ -1,6 +1,7 @@
 package main
 
 import (
+	"flag"
 	"io"
 	"os"
 	"reflect"
@@ -107,5 +108,29 @@ func TestRunTestCommandValidation(t *testing.T) {
 func TestRunTestCommandDispatch(t *testing.T) {
 	if got := run([]string{"test-command", "-h"}); got != 0 {
 		t.Fatalf("run test-command -h = %d, want 0", got)
+	}
+}
+
+func TestSplitModuleList(t *testing.T) {
+	got := splitModuleList(" e1000, sch_netem,,algif_aead ")
+	if strings.Join(got, "|") != "e1000|sch_netem|algif_aead" {
+		t.Fatalf("unexpected %q", got)
+	}
+	if splitModuleList("") != nil {
+		t.Fatal("empty list must be nil")
+	}
+}
+
+func TestGuestHookFlagsRegisteredOnBothVerbs(t *testing.T) {
+	for _, verb := range []string{"test", "test-command"} {
+		fs := flag.NewFlagSet(verb, flag.ContinueOnError)
+		var cfg runner.Config
+		mods := addGuestHookFlags(fs, &cfg)
+		if err := fs.Parse([]string{"--attach-lsm", "--preload-modules", "e1000,sch_netem"}); err != nil {
+			t.Fatal(err)
+		}
+		if !cfg.AttachLSM || *mods != "e1000,sch_netem" {
+			t.Fatalf("%s: flags not parsed: attach=%v mods=%q", verb, cfg.AttachLSM, *mods)
+		}
 	}
 }
